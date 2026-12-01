@@ -86,6 +86,7 @@ const view = { x: 0, y: 0, scale: 1 };
 const pointers = new Map();
 let atHome = true;
 let didDrag = false;
+let muralPointerType;
 
 function renderView() {
   const { x, y, scale } = view;
@@ -248,8 +249,17 @@ function moveMuralPeek(event) {
   muralPeek.style.setProperty('--peek-y', (y * 100) + '%');
 }
 
+muralArtwork.addEventListener('pointerdown', event => {
+  muralPointerType = event.pointerType;
+  muralArtwork.removeAttribute('data-keyboard-peek');
+});
 muralPeek.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'touch' && event.buttons === 0 && muralPeek.getAttribute('aria-pressed') === 'false') moveMuralPeek(event);
+  if (event.pointerType === 'touch' || event.buttons !== 0) return;
+  if (muralPeek.getAttribute('aria-pressed') === 'true') {
+    if (event.pointerType !== 'mouse') return;
+    muralPeek.setAttribute('aria-pressed', 'false');
+  }
+  moveMuralPeek(event);
 });
 muralArtwork.addEventListener('focusin', event => {
   if (!event.target.matches(':focus-visible')) return;
@@ -263,7 +273,7 @@ muralArtwork.addEventListener('focusout', event => {
   if (!muralArtwork.contains(event.relatedTarget)) muralArtwork.removeAttribute('data-keyboard-peek');
 });
 muralPeek.addEventListener('click', event => {
-  if (didDrag && event.detail !== 0) return;
+  if (event.detail !== 0 && (didDrag || muralPointerType === 'mouse')) return;
   const pinned = muralPeek.getAttribute('aria-pressed') === 'false';
   if (pinned && event.detail !== 0) moveMuralPeek(event);
   muralPeek.setAttribute('aria-pressed', String(pinned));
