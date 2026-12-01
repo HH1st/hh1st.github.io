@@ -83,8 +83,8 @@ body { margin: 0; }
   mask-image: radial-gradient(circle at var(--peek-x, 52%) var(--peek-y, 45%), #000 var(--peek-clear), transparent var(--peek-edge));
 }
 .mural-peek[aria-pressed="true"] .mural-detail,
-.mural-peek:focus-visible .mural-detail { opacity: 1; }
-.mural-entrance:not([hidden]) {
+.mural-artwork[data-keyboard-peek] .mural-detail { opacity: 1; }
+.mural-entrance {
   position: absolute;
   right: 12px;
   bottom: 12px;
@@ -99,7 +99,10 @@ body { margin: 0; }
   color: #273f42;
   font-size: .8125rem;
   text-decoration: none;
+  visibility: hidden;
 }
+.mural-peek[aria-pressed="true"] + .mural-entrance,
+.mural-artwork[data-keyboard-peek] .mural-entrance { visibility: visible; }
 .mural-entrance:hover { text-decoration: underline; }
 .mural-peek:focus-visible, .mural-entrance:focus-visible { outline: 2px solid #315c86; outline-offset: 3px; }
 .viewport[data-dragging] :is(.mural-peek, .mural-entrance) { cursor: grabbing; }
@@ -193,7 +196,8 @@ body { margin: 0; }
   }
 }
 @media (hover: hover) {
-  .viewport:not([data-dragging]) .mural-peek:hover .mural-detail { opacity: 1; }
+  .viewport:not([data-dragging]) .mural-artwork:hover .mural-detail { opacity: 1; }
+  .viewport:not([data-dragging]) .mural-artwork:hover .mural-entrance { visibility: visible; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .viewport:not([data-dragging]) .artwork-image-button:hover img { box-shadow: 0 3px 7px #24334722, 0 10px 24px #24334720; }

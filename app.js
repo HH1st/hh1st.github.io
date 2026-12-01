@@ -79,6 +79,7 @@ const [recitationChinese, recitationEnglish] = recitationButton.querySelectorAll
 const recitationStatus = recitation.querySelector('.recitation-status');
 const muralPeek = world.querySelector('.mural-peek');
 const muralEntrance = world.querySelector('.mural-entrance');
+const muralArtwork = muralPeek.closest('.mural-artwork');
 let mouthCueIndex = 0;
 let avatarFrame;
 const view = { x: 0, y: 0, scale: 1 };
@@ -248,20 +249,24 @@ function moveMuralPeek(event) {
 }
 
 muralPeek.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'touch' && event.buttons === 0 && muralEntrance.hidden) moveMuralPeek(event);
+  if (event.pointerType !== 'touch' && event.buttons === 0 && muralPeek.getAttribute('aria-pressed') === 'false') moveMuralPeek(event);
 });
-muralPeek.addEventListener('focus', () => {
-  if (muralPeek.matches(':focus-visible') && muralEntrance.hidden) {
+muralArtwork.addEventListener('focusin', event => {
+  if (!event.target.matches(':focus-visible')) return;
+  muralArtwork.setAttribute('data-keyboard-peek', '');
+  if (event.target === muralPeek && muralPeek.getAttribute('aria-pressed') === 'false') {
     muralPeek.style.removeProperty('--peek-x');
     muralPeek.style.removeProperty('--peek-y');
   }
 });
+muralArtwork.addEventListener('focusout', event => {
+  if (!muralArtwork.contains(event.relatedTarget)) muralArtwork.removeAttribute('data-keyboard-peek');
+});
 muralPeek.addEventListener('click', event => {
   if (didDrag && event.detail !== 0) return;
-  const pinned = muralEntrance.hidden;
+  const pinned = muralPeek.getAttribute('aria-pressed') === 'false';
   if (pinned && event.detail !== 0) moveMuralPeek(event);
   muralPeek.setAttribute('aria-pressed', String(pinned));
-  muralEntrance.hidden = !pinned;
 });
 muralEntrance.addEventListener('click', event => {
   if (didDrag && event.detail !== 0) event.preventDefault();
