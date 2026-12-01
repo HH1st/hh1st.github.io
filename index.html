@@ -26,6 +26,76 @@
         radial-gradient(ellipse at 18% 0%, #fffdf6, transparent 72%);
       box-shadow: 0 2px 3px #3932220d, 0 12px 24px #39322212;
     }
+    .secondary-works {
+      display: grid;
+      gap: 64px;
+      width: min(100%, 810px);
+      margin-top: 40px;
+    }
+    .album-artwork {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .artwork-image-button img {
+      display: block;
+      width: 100%;
+      height: auto;
+      box-shadow: 0 2px 4px #24334718, 0 8px 18px #24334714;
+    }
+    .artwork-image-button {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: zoom-in;
+    }
+    .artwork-image-button:focus-visible { outline: 2px solid #315c86; outline-offset: 4px; }
+    .viewport[data-dragging] .artwork-image-button { cursor: grabbing; }
+    .image-viewer {
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      border: 0;
+      overflow: visible;
+      background: transparent;
+    }
+    .image-viewer::backdrop { background: #101923dc; }
+    .image-viewer img {
+      display: block;
+      max-width: min(1050px, calc(100vw - 32px));
+      max-height: calc(100dvh - 84px);
+      width: auto;
+      height: auto;
+      box-shadow: 0 12px 40px #0006;
+    }
+    .image-viewer-close {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin: 0 0 8px auto;
+      padding: 0;
+      border: 1px solid #ffffff3d;
+      border-radius: 50%;
+      background: #1b2733;
+      color: #fff;
+      font: 1.5rem/1 sans-serif;
+      cursor: pointer;
+    }
+    .image-viewer-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .artwork-image-button { transition: transform 160ms ease-out; }
+      .image-viewer[open] { animation: image-reveal 220ms ease-out both; }
+      @keyframes image-reveal {
+        from { opacity: 0; transform: translateY(8px) scale(.98); }
+        to { opacity: 1; transform: none; }
+      }
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .viewport:not([data-dragging]) .artwork-image-button:hover { transform: translateY(-4px); }
+    }
     .era-title {
       margin: 0 0 18px;
       color: #46566b;
@@ -73,7 +143,7 @@
     .canvas-ready .viewport {
       position: fixed;
       inset: 0;
-      overflow: hidden;
+      overflow: clip;
       touch-action: none;
       user-select: none;
       cursor: grab;
@@ -88,6 +158,12 @@
       left: 50%;
       width: var(--artwork-width);
       margin: 0;
+    }
+    .canvas-ready .secondary-works {
+      position: absolute;
+      top: calc(100% + 56px);
+      left: calc(100% - 88px);
+      margin-top: 0;
     }
     .canvas-ready .dial { filter: drop-shadow(0 5px 5px #24334724); }
     .canvas-controls:not([hidden]) {
@@ -118,6 +194,9 @@
     .canvas-controls .home { border-left: 1px solid #dfe5eb; font-size: .875rem; }
     @media (max-width: 500px), (max-width: 760px) and (orientation: portrait) {
       .world { --artwork-width: 390px; }
+      .secondary-works { gap: 36px; }
+      .album-artwork { gap: 8px; }
+      .canvas-ready .secondary-works { top: calc(100% + 32px); left: 0; }
       .artwork { grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; padding: 16px 8px; }
       .era-title { margin-bottom: 15px; }
       .era-title span[lang] { display: block; }
@@ -141,8 +220,30 @@
           <p class="sticky-note" lang="en">stay tuned.</p>
         </section>
       </article>
+      <div class="secondary-works">
+        <article class="album-artwork" aria-label="Still Water 唱片包装 / Album packaging">
+          <button class="artwork-image-button" type="button" aria-haspopup="dialog">
+            <img src="assets/still-water/front-cover.png" width="1400" height="1400" alt="Still Water 封面 / Front cover" draggable="false">
+          </button>
+          <button class="artwork-image-button" type="button" aria-haspopup="dialog">
+            <img src="assets/still-water/back-cover.png" width="1400" height="1400" alt="Still Water 封底 / Back cover" draggable="false">
+          </button>
+          <button class="artwork-image-button" type="button" aria-haspopup="dialog">
+            <img src="assets/still-water/inner-sleeve.png" width="1400" height="1400" alt="Still Water 内套 / Inner sleeve" draggable="false">
+          </button>
+        </article>
+        <article class="poem-artwork" aria-label="AERIS Gentle 诗歌排版 / Poetry typography">
+          <button class="artwork-image-button" type="button" aria-haspopup="dialog">
+            <img src="assets/aeris-gentle/wordsworth-poetry.png" width="1308" height="755" alt="I Wandered Lonely as a Cloud by William Wordsworth, typeset in AERIS Gentle" lang="en" draggable="false">
+          </button>
+        </article>
+      </div>
     </div>
   </main>
+  <dialog class="image-viewer" id="image-viewer" aria-label="查看大图 / Image preview">
+    <button class="image-viewer-close" type="button" aria-label="关闭 / Close" autofocus>×</button>
+    <img alt="">
+  </dialog>
   <div class="canvas-controls" id="canvas-controls" role="group" aria-label="画布控制 / Canvas controls" hidden>
     <button type="button" data-zoom="out" aria-label="缩小 / Zoom out">−</button>
     <button type="button" data-zoom="in" aria-label="放大 / Zoom in">+</button>
@@ -221,9 +322,12 @@
     const viewport = document.getElementById('viewport');
     const world = document.getElementById('world');
     const controls = document.getElementById('canvas-controls');
+    const imageViewer = document.getElementById('image-viewer');
+    const fullImage = imageViewer.querySelector('img');
     const view = { x: 0, y: 0, scale: 1 };
     const pointers = new Map();
     let atHome = true;
+    let didDrag = false;
 
     function renderView() {
       const { x, y, scale } = view;
@@ -274,15 +378,23 @@
 
     viewport.addEventListener('pointerdown', event => {
       if (event.button !== 0 || pointers.size >= 2) return;
+      if (!pointers.size) didDrag = false;
       pointers.set(event.pointerId, pointInView(event));
-      viewport.setPointerCapture(event.pointerId);
-      viewport.setAttribute('data-dragging', '');
+      const captureTarget = event.target.closest('.artwork-image-button') ?? viewport;
+      captureTarget.setPointerCapture(event.pointerId);
+      if (pointers.size === 2) {
+        didDrag = true;
+        viewport.setAttribute('data-dragging', '');
+      }
     });
 
     viewport.addEventListener('pointermove', event => {
       const previous = pointers.get(event.pointerId);
       if (!previous) return;
       const next = pointInView(event);
+      if (!didDrag && Math.hypot(next.x - previous.x, next.y - previous.y) < 6) return;
+      didDrag = true;
+      viewport.setAttribute('data-dragging', '');
       pointers.set(event.pointerId, next);
       if (pointers.size === 1) {
         moveView(next.x - previous.x, next.y - previous.y);
@@ -301,6 +413,29 @@
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       viewport.addEventListener(event, endPointer);
     }
+
+    for (const panel of world.querySelectorAll('.artwork-image-button')) {
+      panel.addEventListener('click', event => {
+        if (didDrag && event.detail !== 0) return;
+        const image = panel.querySelector('img');
+        fullImage.src = image.src;
+        fullImage.alt = image.alt;
+        fullImage.lang = image.lang;
+        imageViewer.showModal();
+      });
+      panel.addEventListener('focus', () => {
+        if (!panel.matches(':focus-visible')) return;
+        const bounds = panel.getBoundingClientRect();
+        const frame = viewport.getBoundingClientRect();
+        if (bounds.left >= frame.left && bounds.right <= frame.right && bounds.top >= frame.top && bounds.bottom <= frame.bottom) return;
+        moveView(frame.left + frame.width / 2 - bounds.left - bounds.width / 2,
+          frame.top + frame.height / 2 - bounds.top - bounds.height / 2);
+      });
+    }
+    imageViewer.querySelector('button').addEventListener('click', () => imageViewer.close());
+    imageViewer.addEventListener('click', event => {
+      if (event.target === imageViewer) imageViewer.close();
+    });
 
     viewport.addEventListener('wheel', event => {
       event.preventDefault();
