@@ -56,6 +56,27 @@ body { margin: 0; }
   grid-template-columns: minmax(0, 1fr) calc((100% - 2 * var(--work-column-gap)) / 3);
   gap: var(--work-column-gap);
 }
+.placeholder-works {
+  display: grid;
+  gap: 24px;
+  width: min(100%, 230px);
+  margin-top: 24px;
+}
+.artwork-placeholder {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-height: 140px;
+  padding: 16px 10px;
+  border: 1px solid #e4ddce;
+  border-radius: 2px;
+  background: #faf7ee;
+  box-shadow: 0 2px 3px #3932220d, 0 8px 18px #39322212;
+  text-align: center;
+}
+.artwork-placeholder h2, .artwork-placeholder p { margin: 0; }
+.artwork-placeholder h2 { font-size: 1rem; font-weight: 500; }
+.artwork-placeholder p { color: #617084; font-size: .8125rem; }
 .mural-artwork {
   position: relative;
   --peek-clear: 96px;
@@ -265,6 +286,12 @@ noscript p { text-align: center; padding: 0 24px; color: #617084; }
   width: var(--artwork-width);
   margin: 0;
 }
+.canvas-ready .placeholder-works {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 24px);
+  margin-top: 0;
+}
 .canvas-ready .secondary-works {
   position: absolute;
   top: calc(100% + var(--work-row-gap));
@@ -301,6 +328,9 @@ noscript p { text-align: center; padding: 0 24px; color: #617084; }
 @media (max-width: 500px), (max-width: 760px) and (orientation: portrait) {
   .world { --artwork-width: 390px; }
   .secondary-works { --work-row-gap: 36px; }
+  .placeholder-works { gap: 12px; width: min(100%, 160px); }
+  .canvas-ready .placeholder-works { left: calc(100% + 12px); }
+  .artwork-placeholder { min-height: 100px; }
   .album-artwork { gap: 8px; }
   .poetry-works { grid-template-columns: minmax(0, 1fr) 104px; align-items: start; gap: 12px; }
   .recitation-avatar { flex: none; }

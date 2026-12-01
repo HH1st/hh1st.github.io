@@ -68,6 +68,7 @@ tick();
 
 const viewport = document.getElementById('viewport');
 const world = document.getElementById('world');
+const placeholderWorks = world.querySelector('.placeholder-works');
 const controls = document.getElementById('canvas-controls');
 const imageViewer = document.getElementById('image-viewer');
 const fullImage = imageViewer.querySelector('.image-viewer-art');
@@ -98,10 +99,12 @@ function renderView() {
 
 function resetView() {
   atHome = true;
-  view.x = 0;
+  const worldWidth = world.offsetWidth;
+  const homeWidth = viewport.clientWidth >= 1000 ? placeholderWorks.offsetLeft + placeholderWorks.offsetWidth : worldWidth;
   view.y = -24;
-  view.scale = Math.min(1, (viewport.clientWidth - 32) / world.offsetWidth, (viewport.clientHeight - 80) / world.offsetHeight);
+  view.scale = Math.min(1, (viewport.clientWidth - 32) / homeWidth, (viewport.clientHeight - 80) / world.offsetHeight);
   view.scale = Math.max(.05, view.scale);
+  view.x = (worldWidth - homeWidth) * view.scale / 2;
   renderView();
 }
 
