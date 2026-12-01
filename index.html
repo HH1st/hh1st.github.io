@@ -37,6 +37,11 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
+    .poetry-works {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 253px;
+      gap: 24px;
+    }
     .artwork-image-button img {
       display: block;
       width: 100%;
@@ -62,7 +67,7 @@
       background: transparent;
     }
     .image-viewer::backdrop { background: #101923dc; }
-    .image-viewer img {
+    .image-viewer-art {
       display: block;
       max-width: min(1050px, calc(100vw - 32px));
       max-height: calc(100dvh - 84px);
@@ -70,6 +75,38 @@
       height: auto;
       box-shadow: 0 12px 40px #0006;
     }
+    .recitation-artwork { display: flex; flex-direction: column; }
+    .recitation-avatar {
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      aspect-ratio: 1;
+      border: 1px solid #cdd4c7;
+      border-radius: 2px;
+      background: #e5e9df url("assets/aeris-gentle/pixel-bot-mouths.png") var(--mouth-position, 0%) center / 500% 100% no-repeat;
+      image-rendering: pixelated;
+      box-shadow: 0 2px 4px #24334718, 0 8px 18px #24334714;
+    }
+    .recitation-play {
+      display: block;
+      margin: 10px auto 0;
+      min-height: 44px;
+      padding: 0 8px;
+      border: 1px solid #cbd4de;
+      border-radius: 8px;
+      background: #fff;
+      color: #243347;
+      font: inherit;
+      font-size: .875rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .recitation-play:hover { background: #edf2f6; }
+    .recitation-play:focus-visible { outline: 2px solid #315c86; outline-offset: 3px; }
+    .viewport[data-dragging] .recitation-play { cursor: grabbing; }
+    .recitation-status { display: block; margin-top: 6px; font-size: .8125rem; text-align: center; }
+    .recitation-status:empty { display: none; }
     .image-viewer-close {
       display: grid;
       place-items: center;
@@ -196,6 +233,8 @@
       .world { --artwork-width: 390px; }
       .secondary-works { gap: 36px; }
       .album-artwork { gap: 8px; }
+      .poetry-works { grid-template-columns: minmax(0, 1fr) 104px; align-items: start; gap: 12px; }
+      .recitation-avatar { flex: none; }
       .canvas-ready .secondary-works { top: calc(100% + 32px); left: 0; }
       .artwork { grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; padding: 16px 8px; }
       .era-title { margin-bottom: 15px; }
@@ -232,17 +271,25 @@
             <img src="assets/still-water/inner-sleeve.png" width="1400" height="1400" alt="Still Water 内套 / Inner sleeve" draggable="false">
           </button>
         </article>
-        <article class="poem-artwork" aria-label="AERIS Gentle 诗歌排版 / Poetry typography">
-          <button class="artwork-image-button" type="button" aria-haspopup="dialog">
-            <img src="assets/aeris-gentle/wordsworth-poetry.png" width="1308" height="755" alt="I Wandered Lonely as a Cloud by William Wordsworth, typeset in AERIS Gentle" lang="en" draggable="false">
-          </button>
-        </article>
+        <div class="poetry-works">
+          <article class="poem-artwork" aria-label="AERIS Gentle 诗歌排版 / Poetry typography">
+            <button class="artwork-image-button" type="button" aria-haspopup="dialog">
+              <img src="assets/aeris-gentle/wordsworth-poetry.png" width="1308" height="755" alt="I Wandered Lonely as a Cloud by William Wordsworth, typeset in AERIS Gentle" lang="en" draggable="false">
+            </button>
+          </article>
+          <article class="recitation-artwork" id="poem-recitation" aria-label="Pixel Bot 数字人朗读 / Avatar recitation">
+            <div class="recitation-avatar" aria-hidden="true"></div>
+            <button class="recitation-play" type="button"><span>听诗</span> <span lang="en">Listen</span></button>
+            <span class="recitation-status" role="status"></span>
+            <audio src="assets/aeris-gentle/wordsworth-recitation.wav" preload="none"></audio>
+          </article>
+        </div>
       </div>
     </div>
   </main>
   <dialog class="image-viewer" id="image-viewer" aria-label="查看大图 / Image preview">
     <button class="image-viewer-close" type="button" aria-label="关闭 / Close" autofocus>×</button>
-    <img alt="">
+    <img class="image-viewer-art" alt="">
   </dialog>
   <div class="canvas-controls" id="canvas-controls" role="group" aria-label="画布控制 / Canvas controls" hidden>
     <button type="button" data-zoom="out" aria-label="缩小 / Zoom out">−</button>
@@ -250,6 +297,7 @@
     <button type="button" class="home">回到起点 <span lang="en">Reset view</span></button>
   </div>
   <noscript><p>请启用 JavaScript 查看世界时间。<br><span lang="en">Enable JavaScript to view world time.</span></p></noscript>
+  <script src="assets/aeris-gentle/recitation-cues.js"></script>
   <script>
     const cities = [
       { name: '北京', englishName: 'Beijing', zone: 'Asia/Shanghai' },
@@ -323,7 +371,15 @@
     const world = document.getElementById('world');
     const controls = document.getElementById('canvas-controls');
     const imageViewer = document.getElementById('image-viewer');
-    const fullImage = imageViewer.querySelector('img');
+    const fullImage = imageViewer.querySelector('.image-viewer-art');
+    const recitation = document.getElementById('poem-recitation');
+    const poemAudio = recitation.querySelector('audio');
+    const poemAvatar = recitation.querySelector('.recitation-avatar');
+    const recitationButton = recitation.querySelector('.recitation-play');
+    const [recitationChinese, recitationEnglish] = recitationButton.querySelectorAll('span');
+    const recitationStatus = recitation.querySelector('.recitation-status');
+    let mouthCueIndex = 0;
+    let avatarFrame;
     const view = { x: 0, y: 0, scale: 1 };
     const pointers = new Map();
     let atHome = true;
@@ -380,7 +436,7 @@
       if (event.button !== 0 || pointers.size >= 2) return;
       if (!pointers.size) didDrag = false;
       pointers.set(event.pointerId, pointInView(event));
-      const captureTarget = event.target.closest('.artwork-image-button') ?? viewport;
+      const captureTarget = event.target.closest('button') ?? viewport;
       captureTarget.setPointerCapture(event.pointerId);
       if (pointers.size === 2) {
         didDrag = true;
@@ -414,6 +470,55 @@
       viewport.addEventListener(event, endPointer);
     }
 
+    function animateRecitation() {
+      const position = poemAudio.currentTime * 1000;
+      if (mouthCueIndex && poemMouthCues[mouthCueIndex - 1][0] > position) mouthCueIndex = 0;
+      while (mouthCueIndex < poemMouthCues.length && poemMouthCues[mouthCueIndex][0] <= position) mouthCueIndex++;
+      const frame = poemMouthCues[mouthCueIndex - 1]?.[1] ?? 0;
+      const mouthPosition = (frame * 25) + '%';
+      if (poemAvatar.style.getPropertyValue('--mouth-position') !== mouthPosition) {
+        poemAvatar.style.setProperty('--mouth-position', mouthPosition);
+      }
+      avatarFrame = requestAnimationFrame(animateRecitation);
+    }
+
+    function stopRecitationAnimation() {
+      cancelAnimationFrame(avatarFrame);
+      poemAvatar.style.removeProperty('--mouth-position');
+    }
+
+    function updateRecitationButton() {
+      const paused = poemAudio.paused || poemAudio.ended;
+      recitationChinese.textContent = paused ? '听诗' : '暂停';
+      recitationEnglish.textContent = paused ? 'Listen' : 'Pause';
+    }
+
+    recitationButton.addEventListener('click', async event => {
+      if (didDrag && event.detail !== 0) return;
+      recitationStatus.textContent = '';
+      if (!poemAudio.paused) {
+        poemAudio.pause();
+        return;
+      }
+      try {
+        await poemAudio.play();
+      } catch (error) {
+        if (error.name !== 'AbortError') recitationStatus.textContent = '音频无法播放 / Audio unavailable';
+      }
+    });
+    poemAudio.addEventListener('play', updateRecitationButton);
+    poemAudio.addEventListener('playing', () => {
+      stopRecitationAnimation();
+      animateRecitation();
+    });
+    poemAudio.addEventListener('waiting', stopRecitationAnimation);
+    for (const event of ['pause', 'ended']) {
+      poemAudio.addEventListener(event, () => {
+        stopRecitationAnimation();
+        updateRecitationButton();
+      });
+    }
+
     for (const panel of world.querySelectorAll('.artwork-image-button')) {
       panel.addEventListener('click', event => {
         if (didDrag && event.detail !== 0) return;
@@ -423,6 +528,8 @@
         fullImage.lang = image.lang;
         imageViewer.showModal();
       });
+    }
+    for (const panel of world.querySelectorAll('button')) {
       panel.addEventListener('focus', () => {
         if (!panel.matches(':focus-visible')) return;
         const bounds = panel.getBoundingClientRect();
